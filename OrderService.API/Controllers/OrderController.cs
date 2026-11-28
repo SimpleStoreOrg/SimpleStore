@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OrderService.Application.Features.Order.Commands;
 using OrderService.Application.Features.Order.Queries;
+using OrderService.Application.StateManager;
 using OrderService.Domain.Enums;
 
 namespace OrderService.API.Controllers;
@@ -59,6 +60,14 @@ public class OrderController : ControllerBase
     public async Task<IActionResult> AssignToShopperAssistantAsync(long id)
     {
         var result = await _mediator.Send(new AssignToShopperAssistantCommand(id));
+        return Ok(result);
+    }
+    
+    [Authorize(Roles = "ShopperAssistant")]
+    [HttpPost("update-status")]
+    public async Task<IActionResult> UpdateOrderStatusAsync(long id, [FromBody] OrderTrigger trigger)
+    {
+        var result = await _mediator.Send(new UpdateOrderStatusCommand(id, trigger));
         return Ok(result);
     }
 }

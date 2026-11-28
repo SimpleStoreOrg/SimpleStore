@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using OrderService.Application.DTOs.Response;
 using OrderService.Application.Exceptions;
 using OrderService.Application.Interfaces;
+using OrderService.Application.StateManager;
 using OrderService.Domain.Enums;
 
 namespace OrderService.Application.Features.Order.Commands;
@@ -49,8 +50,8 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
         
         long.TryParse(marketIdStr, out var marketId);
 
-        var order = await _dbContext.Orders.FirstOrDefaultAsync(
-            o => o.Id == request.OrderId && o.MarketId == marketId, cancellationToken);
+        var order = await _dbContext.Orders.Include(o=>o.OrderItems)
+            .FirstOrDefaultAsync(o => o.Id == request.OrderId && o.MarketId == marketId, cancellationToken);
         
         if (order == null)
         {
@@ -71,8 +72,10 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
         {
             throw new ShAssistantOrderLimitException();
         }
-        
-        order.Status = OrderStatus.Accepted;
+
+        var stateMachine = new OrderStatusMachine(order);
+        stateMachine.Fire(OrderTrigger.Accept);
+
         order.ShopperAssistantId = shAssistantId;
         order.UpdatedAt = DateTime.UtcNow;
 
