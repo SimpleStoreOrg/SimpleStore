@@ -109,6 +109,9 @@ namespace OrderService.Infrastructure.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IsPaid")
+                        .HasColumnType("boolean");
+
                     b.Property<long>("MarketId")
                         .HasColumnType("bigint");
 

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OrderService.Application.DTOs.Request;
 using OrderService.Application.Features.Order.Commands;
 using OrderService.Application.Features.Order.Queries;
 using OrderService.Application.StateManager;
@@ -68,6 +69,14 @@ public class OrderController : ControllerBase
     public async Task<IActionResult> UpdateOrderStatusAsync(long id, [FromBody] OrderTrigger trigger)
     {
         var result = await _mediator.Send(new UpdateOrderStatusCommand(id, trigger));
+        return Ok(result);
+    }
+    
+    [Authorize(Roles = "ShopperAssistant")]
+    [HttpPost("{id}/pay")]
+    public async Task<IActionResult> PayAsync(long id, PaymentRequest request)
+    {
+        var result = await _mediator.Send(new PayOrderCommand(id, request));
         return Ok(result);
     }
 }

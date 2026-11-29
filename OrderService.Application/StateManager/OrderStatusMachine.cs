@@ -33,18 +33,25 @@ public class OrderStatusMachine
             .Permit(OrderTrigger.UnAssign, OrderStatus.UnAssigned);
 
         _machine.Configure(OrderStatus.ReadyToGo)
-            .Permit(OrderTrigger.Pay, OrderStatus.Completed)
+            .PermitIf(OrderTrigger.Pay, OrderStatus.Completed, 
+                () => _order.IsPaid, "Order must be paid")
             .Permit(OrderTrigger.CancelByMarket, OrderStatus.CancelledByMarket);
 
         _machine.Configure(OrderStatus.Completed)
             .OnEntry(() => _order.CompletedAt = DateTime.UtcNow);
 
         _machine.Configure(OrderStatus.UnAssigned)
-            .Permit(OrderTrigger.UnAssign, OrderStatus.UnAssigned);
+            .Permit(OrderTrigger.Accept, OrderStatus.Accepted)
+            .Permit(OrderTrigger.CancelByMarket, OrderStatus.CancelledByMarket);
     }
 
     public void Fire(OrderTrigger trigger)
     {
+        if (trigger == OrderTrigger.Pay && _order.Status == OrderStatus.ReadyToGo && !_order.IsPaid)
+        {
+            throw new IncorrectOperationException("Order must be paid");
+        }
+        
         if (!_machine.CanFire(trigger))
         {
             throw new IncorrectOperationException($"Incorrect {trigger} when status is {_order.Status}");
