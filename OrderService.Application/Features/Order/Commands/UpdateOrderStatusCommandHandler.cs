@@ -1,0 +1,56 @@
+using System.Security.Claims;
+using MediatR;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using OrderService.Application.Exceptions;
+using OrderService.Application.Interfaces;
+using OrderService.Application.StateManager;
+
+namespace OrderService.Application.Features.Order.Commands;
+
+public record UpdateOrderStatusCommand(long OrderId, OrderTrigger Trigger) : IRequest<bool>;
+
+public class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatusCommand, bool>
+{
+    private readonly IOrderServiceDbContext _dbContext;
+    private readonly ILogger<UpdateOrderStatusCommandHandler> _logger;
+    private readonly IHttpContextAccessor _accessor;
+
+    public UpdateOrderStatusCommandHandler(
+        IOrderServiceDbContext dbContext,
+        ILogger<UpdateOrderStatusCommandHandler> logger,
+        IHttpContextAccessor accessor)
+    {
+        _dbContext = dbContext;
+        _logger = logger;
+        _accessor = accessor;
+    }
+    public async Task<bool> Handle(UpdateOrderStatusCommand request, CancellationToken cancellationToken)
+    {
+        var shAssistantIdStr = _accessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (shAssistantIdStr == null)
+        {
+            throw new NotAuthorizedException();
+        }
+
+        long.TryParse(shAssistantIdStr, out var shAssistantId);
+
+        var order = await _dbContext.Orders.FirstOrDefaultAsync(
+            o => o.Id == request.OrderId && o.ShopperAssistantId == shAssistantId, cancellationToken);
+        
+        if (order == null)
+        {
+            throw new OrderNotFoundException();
+        }
+
+        var stateMachine = new OrderStatusMachine(order);
+        stateMachine.Fire(request.Trigger);
+
+        order.UpdatedAt = DateTime.UtcNow;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        
+        return true;
+    }
+}
