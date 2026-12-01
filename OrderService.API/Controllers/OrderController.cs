@@ -73,6 +73,14 @@ public class OrderController : ControllerBase
     }
     
     [Authorize(Roles = "ShopperAssistant")]
+    [HttpPost("unassign-order")]
+    public async Task<IActionResult> UnassignOrderAsync(long id)
+    {
+        var result = await _mediator.Send(new UnAssignOrderCommand(id));
+        return Ok(result);
+    }
+    
+    [Authorize(Roles = "ShopperAssistant")]
     [HttpPost("{id}/pay")]
     public async Task<IActionResult> PayAsync(long id, PaymentRequest request)
     {
