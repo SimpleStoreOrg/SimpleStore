@@ -7,7 +7,6 @@ using OrderService.Application.DTOs.Response;
 using OrderService.Application.Exceptions;
 using OrderService.Application.Interfaces;
 using OrderService.Application.StateManager;
-using OrderService.Domain.Enums;
 
 namespace OrderService.Application.Features.Order.Commands;
 
@@ -45,17 +44,10 @@ public class UnAssignOrderCommandHandler : IRequestHandler<UnAssignOrderCommand,
             throw new OrderNotFoundException();
         }
 
-        if (order.Status != OrderStatus.Accepted &&
-            order.Status != OrderStatus.Collecting &&
-            order.Status != OrderStatus.ReadyToGo)
-        {
-            throw new IncorrectOperationException("Only Accepted, Collecting and Ready to go orders can be unassigned");
-        }
-
         var machine = new OrderStatusMachine(order);
         machine.Fire(OrderTrigger.UnAssign);
         
-        order.ShopperAssistantId = null;
+        order.UpdatedAt = DateTime.UtcNow;
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
@@ -78,6 +70,7 @@ public class UnAssignOrderCommandHandler : IRequestHandler<UnAssignOrderCommand,
             }).ToList(),
             TotalPrice = order.TotalPrice,
             CreatedAt = order.CreatedAt,
+            UpdatedAt = order.UpdatedAt
         };
     }
 }

@@ -57,7 +57,7 @@ public class OrderController : ControllerBase
     }
     
     [Authorize(Roles = "ShopperAssistant")]
-    [HttpPost("assign-assistant")]
+    [HttpPut("assign-assistant")]
     public async Task<IActionResult> AssignToShopperAssistantAsync(long id)
     {
         var result = await _mediator.Send(new AssignToShopperAssistantCommand(id));
@@ -65,7 +65,7 @@ public class OrderController : ControllerBase
     }
     
     [Authorize(Roles = "ShopperAssistant")]
-    [HttpPost("update-status")]
+    [HttpPut("update-status")]
     public async Task<IActionResult> UpdateOrderStatusAsync(long id, [FromBody] OrderTrigger trigger)
     {
         var result = await _mediator.Send(new UpdateOrderStatusCommand(id, trigger));
@@ -73,7 +73,7 @@ public class OrderController : ControllerBase
     }
     
     [Authorize(Roles = "ShopperAssistant")]
-    [HttpPost("unassign-order")]
+    [HttpPut("unassign-order")]
     public async Task<IActionResult> UnassignOrderAsync(long id)
     {
         var result = await _mediator.Send(new UnAssignOrderCommand(id));
@@ -85,6 +85,14 @@ public class OrderController : ControllerBase
     public async Task<IActionResult> PayAsync(long id, PaymentRequest request)
     {
         var result = await _mediator.Send(new PayOrderCommand(id, request));
+        return Ok(result);
+    }
+    
+    [Authorize(Roles = "ShopperAssistant")]
+    [HttpPut("{id}/cancel-by-market")]
+    public async Task<IActionResult> CancelByMarketAsync(long id)
+    {
+        var result = await _mediator.Send(new CancelOrderByMarketCommand(id));
         return Ok(result);
     }
 }

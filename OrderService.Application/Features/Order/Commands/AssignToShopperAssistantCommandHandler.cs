@@ -50,6 +50,13 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
         
         long.TryParse(marketIdStr, out var marketId);
 
+        var unassignedOrder = await _dbContext.Orders.AnyAsync(
+            o => o.ShopperAssistantId == shAssistantId && o.Status == OrderStatus.UnAssigned, cancellationToken);
+        if (unassignedOrder)
+        {
+            throw new IncorrectOperationException("Your working time has finished");
+        }
+
         var order = await _dbContext.Orders.Include(o=>o.OrderItems)
             .FirstOrDefaultAsync(o => o.Id == request.OrderId && o.MarketId == marketId, cancellationToken);
         
@@ -58,7 +65,7 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
             throw new OrderNotFoundException();
         }
         
-        if (order.ShopperAssistantId != null)
+        if (order.Status != OrderStatus.New && order.Status != OrderStatus.UnAssigned) 
         {
             throw new OrderAlreadyAssignedException();
         }
