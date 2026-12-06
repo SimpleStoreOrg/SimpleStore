@@ -95,4 +95,12 @@ public class OrderController : ControllerBase
         var result = await _mediator.Send(new CancelOrderByMarketCommand(id));
         return Ok(result);
     }
+    
+    [Authorize(Roles = "Customer")]
+    [HttpPut("{id}/cancel-by-customer")]
+    public async Task<IActionResult> CancelByCustomerAsync(long id)
+    {
+        var result = await _mediator.Send(new CancelOrderByCustomerCommand(id));
+        return Ok(result);
+    }
 }

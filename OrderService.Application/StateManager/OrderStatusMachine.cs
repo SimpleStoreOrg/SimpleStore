@@ -25,17 +25,20 @@ public class OrderStatusMachine
         _machine.Configure(OrderStatus.Accepted)
             .Permit(OrderTrigger.StartCollecting, OrderStatus.Collecting)
             .Permit(OrderTrigger.CancelByMarket, OrderStatus.CancelledByMarket)
-            .Permit(OrderTrigger.UnAssign, OrderStatus.UnAssigned);
+            .Permit(OrderTrigger.UnAssign, OrderStatus.UnAssigned)
+            .Permit(OrderTrigger.CancelByCustomer, OrderStatus.CancelledByCustomer);
 
         _machine.Configure(OrderStatus.Collecting)
             .Permit(OrderTrigger.FinishCollecting, OrderStatus.ReadyToGo)
             .Permit(OrderTrigger.CancelByMarket, OrderStatus.CancelledByMarket)
-            .Permit(OrderTrigger.UnAssign, OrderStatus.UnAssigned);
+            .Permit(OrderTrigger.UnAssign, OrderStatus.UnAssigned)
+            .Permit(OrderTrigger.CancelByCustomer, OrderStatus.CancelledByCustomer);
 
         _machine.Configure(OrderStatus.ReadyToGo)
             .PermitIf(OrderTrigger.Pay, OrderStatus.Completed, 
                 () => _order.IsPaid, "Order must be paid")
-            .Permit(OrderTrigger.CancelByMarket, OrderStatus.CancelledByMarket);
+            .Permit(OrderTrigger.CancelByMarket, OrderStatus.CancelledByMarket)
+            .Permit(OrderTrigger.CancelByCustomer, OrderStatus.CancelledByCustomer);
 
         _machine.Configure(OrderStatus.Completed)
             .OnEntry(() => _order.CompletedAt = DateTime.UtcNow);
