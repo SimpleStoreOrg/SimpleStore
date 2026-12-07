@@ -31,14 +31,12 @@ public class OrderStatusMachine
         _machine.Configure(OrderStatus.Collecting)
             .Permit(OrderTrigger.FinishCollecting, OrderStatus.ReadyToGo)
             .Permit(OrderTrigger.CancelByMarket, OrderStatus.CancelledByMarket)
-            .Permit(OrderTrigger.UnAssign, OrderStatus.UnAssigned)
-            .Permit(OrderTrigger.CancelByCustomer, OrderStatus.CancelledByCustomer);
+            .Permit(OrderTrigger.UnAssign, OrderStatus.UnAssigned);
 
         _machine.Configure(OrderStatus.ReadyToGo)
-            .PermitIf(OrderTrigger.Pay, OrderStatus.Completed, 
+            .PermitIf(OrderTrigger.Pay, OrderStatus.Completed,
                 () => _order.IsPaid, "Order must be paid")
-            .Permit(OrderTrigger.CancelByMarket, OrderStatus.CancelledByMarket)
-            .Permit(OrderTrigger.CancelByCustomer, OrderStatus.CancelledByCustomer);
+            .Permit(OrderTrigger.CancelByMarket, OrderStatus.CancelledByMarket);
 
         _machine.Configure(OrderStatus.Completed)
             .OnEntry(() => _order.CompletedAt = DateTime.UtcNow);

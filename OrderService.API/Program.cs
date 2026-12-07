@@ -34,8 +34,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.Configure<TotalOrderCount>(builder.Configuration.GetSection("TotalOrders"));
 
-builder.Services.Configure<CustomerCancellation>(builder.Configuration.GetSection("CustomerCancellation"));
-
 builder.Services.AddDbContext<OrderServiceDbContext>(options =>
 {
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default"));
