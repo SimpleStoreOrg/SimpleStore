@@ -28,6 +28,11 @@ public class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatus
     }
     public async Task<bool> Handle(UpdateOrderStatusCommand request, CancellationToken cancellationToken)
     {
+        if (request.Trigger != OrderTrigger.StartCollecting && request.Trigger != OrderTrigger.FinishCollecting)
+        {
+            throw new IncorrectOperationException($"Requested {request.Trigger} is not allowed in this endpoint");
+        }
+        
         var shAssistantIdStr = _accessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (shAssistantIdStr == null)
         {
