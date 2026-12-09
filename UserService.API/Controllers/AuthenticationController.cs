@@ -18,7 +18,7 @@ public class AuthenticationController : ControllerBase
         _mediator = mediator;
     }
 
-    [HttpPost]
+    [HttpPost("login")]
     public async Task<IActionResult> LoginAsync(LoginRequest request)
     {
         var result = await _mediator.Send(new LoginCommand(request));
