@@ -56,6 +56,14 @@ public class OrderController : ControllerBase
         return Ok(result);
     }
     
+    [Authorize(Roles = "Customer")]
+    [HttpPost("{id}/reorder")]
+    public async Task<IActionResult> ReorderAsync(long id)
+    {
+        var result = await _mediator.Send(new ReorderCommand(id));
+        return Ok(result);
+    }
+    
     [Authorize(Roles = "ShopperAssistant")]
     [HttpPut("assign-assistant")]
     public async Task<IActionResult> AssignToShopperAssistantAsync(long id)
