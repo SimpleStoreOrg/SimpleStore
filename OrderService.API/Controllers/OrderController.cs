@@ -111,4 +111,12 @@ public class OrderController : ControllerBase
         var result = await _mediator.Send(new CancelOrderByCustomerCommand(id));
         return Ok(result);
     }
+    
+    [Authorize(Roles = "Customer")]
+    [HttpPost("{id}/review-product")]
+    public async Task<IActionResult> ReviewProductAsync(long id, ReviewProductRequest request)
+    {
+        var result = await _mediator.Send(new ReviewProductCommand(id, request));
+        return Ok(result);
+    }
 }
