@@ -20,4 +20,5 @@ public class OrderServiceDbContext : DbContext, IOrderServiceDbContext
     public DbSet<CartItemsEntity> CartItems { get; set; }
     public DbSet<OrderEntity> Orders { get; set; }
     public DbSet<OrderItemsEntity> OrderItems { get; set; }
+    public DbSet<ReviewProductEntity> ReviewProducts { get; set; }
 }
