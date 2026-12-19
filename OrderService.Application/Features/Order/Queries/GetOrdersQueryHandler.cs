@@ -86,12 +86,12 @@ public class GetOrdersQueryHandler : IRequestHandler<GetOrdersQuery, Pagination<
 
         if (request.CreatedAtFrom.HasValue)
         {
-            query = query.Where(o => o.CreatedAt >= request.CreatedAtFrom);
+            query = query.Where(o => o.CreatedAt >= request.CreatedAtFrom.Value);
         }
         
         if (request.CreatedAtTo.HasValue)
         {
-            query = query.Where(o => o.CreatedAt <= request.CreatedAtFrom);
+            query = query.Where(o => o.CreatedAt <= request.CreatedAtTo.Value);
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
