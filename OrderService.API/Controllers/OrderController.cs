@@ -56,6 +56,14 @@ public class OrderController : ControllerBase
         return Ok(result);
     }
     
+    [Authorize(Roles = "Customer")]
+    [HttpPost("{id}/reorder")]
+    public async Task<IActionResult> ReorderAsync(long id)
+    {
+        var result = await _mediator.Send(new ReorderCommand(id));
+        return Ok(result);
+    }
+    
     [Authorize(Roles = "ShopperAssistant")]
     [HttpPut("assign-assistant")]
     public async Task<IActionResult> AssignToShopperAssistantAsync(long id)
@@ -101,6 +109,14 @@ public class OrderController : ControllerBase
     public async Task<IActionResult> CancelByCustomerAsync(long id)
     {
         var result = await _mediator.Send(new CancelOrderByCustomerCommand(id));
+        return Ok(result);
+    }
+    
+    [Authorize(Roles = "Customer")]
+    [HttpPost("{id}/review-product")]
+    public async Task<IActionResult> ReviewProductAsync(long id, ReviewProductRequest request)
+    {
+        var result = await _mediator.Send(new ReviewProductCommand(id, request));
         return Ok(result);
     }
 }
