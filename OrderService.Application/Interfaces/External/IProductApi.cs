@@ -6,13 +6,13 @@ namespace OrderService.Application.Interfaces.External;
 public interface IProductApi
 {
     [Get("/api/Product/{id}")]
-    public Task<ProductResponse> GetProductById(long id, [Header("Authentication")] string token);
+    public Task<ProductResponse> GetProductById(long id, [Header("Authorization")] string token);
 
     [Put("/api/Product/{id}/update-stock")]
     public Task UpdateStock(long id, UpdateStockRequest request, [Header("Authorization")] string token);
     
     [Post("/api/Product/get-by-ids")]
-    public Task<List<ProductResponse>> GetProductByIds(GetProductsByIdsRequest request, [Header("Authentication")] string token);
+    public Task<List<ProductResponse>> GetProductByIds(GetProductsByIdsRequest request, [Header("Authorization")] string token);
 
     class GetProductsByIdsRequest
     {
