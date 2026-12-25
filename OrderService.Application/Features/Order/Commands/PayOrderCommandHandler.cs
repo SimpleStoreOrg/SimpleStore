@@ -5,6 +5,7 @@ using OrderService.Application.DTOs.Request;
 using OrderService.Application.DTOs.Response;
 using OrderService.Application.Exceptions;
 using OrderService.Application.Interfaces;
+using OrderService.Application.Services;
 using OrderService.Application.StateManager;
 using OrderService.Domain.Enums;
 
@@ -16,13 +17,16 @@ public class PayOrderCommandHandler : IRequestHandler<PayOrderCommand, PaymentRe
 {
     private readonly IOrderServiceDbContext _dbContext;
     private readonly ILogger<PayOrderCommandHandler> _logger;
+    private readonly OrderNotificationService _notificationService;
 
     public PayOrderCommandHandler(
         IOrderServiceDbContext dbContext,
-        ILogger<PayOrderCommandHandler> logger)
+        ILogger<PayOrderCommandHandler> logger,
+        OrderNotificationService notificationService)
     {
         _dbContext = dbContext;
         _logger = logger;
+        _notificationService = notificationService;
     }
     public async Task<PaymentResponse> Handle(PayOrderCommand request, CancellationToken cancellationToken)
     {
@@ -47,6 +51,8 @@ public class PayOrderCommandHandler : IRequestHandler<PayOrderCommand, PaymentRe
         
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        await _notificationService.NotifyOrderStatusAsync(order);
 
         _logger.LogInformation("Payment successful");
 

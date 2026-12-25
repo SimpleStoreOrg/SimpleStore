@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using OrderService.Application.DTOs.Response;
 using OrderService.Application.Exceptions;
 using OrderService.Application.Interfaces;
+using OrderService.Application.Services;
 using OrderService.Application.StateManager;
 
 namespace OrderService.Application.Features.Order.Commands;
@@ -17,15 +18,17 @@ public class UnAssignOrderCommandHandler : IRequestHandler<UnAssignOrderCommand,
     private readonly IOrderServiceDbContext _dbContext;
     private readonly ILogger<UnAssignOrderCommandHandler> _logger;
     private readonly IHttpContextAccessor _accessor;
-    
+    private readonly OrderNotificationService _notificationService;
     public UnAssignOrderCommandHandler(
         IOrderServiceDbContext dbContext,
         ILogger<UnAssignOrderCommandHandler> logger, 
-        IHttpContextAccessor accessor)
+        IHttpContextAccessor accessor,
+        OrderNotificationService notificationService)
     {
         _dbContext = dbContext;
         _logger = logger;
         _accessor = accessor;
+        _notificationService = notificationService;
     }
     public async Task<OrderResponse> Handle(UnAssignOrderCommand request, CancellationToken cancellationToken)
     {
@@ -50,6 +53,8 @@ public class UnAssignOrderCommandHandler : IRequestHandler<UnAssignOrderCommand,
         order.UpdatedAt = DateTime.UtcNow;
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        await _notificationService.NotifyOrderStatusAsync(order);
 
         return new OrderResponse
         {

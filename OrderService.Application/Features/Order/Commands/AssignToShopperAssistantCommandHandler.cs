@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using OrderService.Application.DTOs.Response;
 using OrderService.Application.Exceptions;
 using OrderService.Application.Interfaces;
+using OrderService.Application.Services;
 using OrderService.Application.StateManager;
 using OrderService.Domain.Enums;
 
@@ -20,17 +21,20 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
     private readonly ILogger<AssignToShopperAssistantCommandHandler> _logger;
     private readonly IHttpContextAccessor _accessor;
     private readonly TotalOrderCount _count;
+    private readonly OrderNotificationService _notificationService;
 
     public AssignToShopperAssistantCommandHandler(
         IOrderServiceDbContext dbContext,
         ILogger<AssignToShopperAssistantCommandHandler> logger, 
         IHttpContextAccessor accessor,
-        IOptions<TotalOrderCount> count)
+        IOptions<TotalOrderCount> count,
+        OrderNotificationService notificationService)
     {
         _dbContext = dbContext;
         _logger = logger;
         _accessor = accessor;
         _count = count.Value;
+        _notificationService = notificationService;
     }
     public async Task<OrderResponse> Handle(AssignToShopperAssistantCommand request, CancellationToken cancellationToken)
     {
@@ -87,6 +91,8 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
         order.UpdatedAt = DateTime.UtcNow;
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        await _notificationService.NotifyOrderStatusAsync(order);
 
         return new OrderResponse
         {
