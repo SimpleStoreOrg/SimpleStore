@@ -48,6 +48,7 @@ public class CreateCartCommandHandler : IRequestHandler<CreateCartCommand, CartR
         
         if (cartExists)
         {
+            _logger.LogWarning("Cart already exists for Customer Id: {Id}", customerId);
             throw new CartAlreadyExistsException();
         }
 
@@ -65,6 +66,10 @@ public class CreateCartCommandHandler : IRequestHandler<CreateCartCommand, CartR
             MarketId = request.Request.MarketId
         };
         var products = await _productApi.GetProductByIds(getProductByIdsRequest, token);
+        if (products == null && products.Count == 0) 
+        {
+            throw new ProductNotFoundException();
+        }
             
         var cartItems = new List<CartItemsEntity>();
 
@@ -79,6 +84,8 @@ public class CreateCartCommandHandler : IRequestHandler<CreateCartCommand, CartR
 
         var createdCartResult = await _dbContext.Carts.AddAsync(cart, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
+        
+        _logger.LogInformation("Cart created successfully");
 
         foreach (var cartItemRequest in request.Request.CartItemsRequest)
         {
