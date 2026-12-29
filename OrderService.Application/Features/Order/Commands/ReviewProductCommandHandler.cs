@@ -35,6 +35,7 @@ public class ReviewProductCommandHandler : IRequestHandler<ReviewProductCommand,
         
         if (customerIdStr == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
         
@@ -45,6 +46,8 @@ public class ReviewProductCommandHandler : IRequestHandler<ReviewProductCommand,
                  r.ProductId == request.Request.ProductId, cancellationToken);
         if (reviewed)
         {
+            _logger.LogWarning("Product {id}, is already reviewed by {CustomerId}", request.Request.ProductId,
+                customerId);
             throw new ProductAlreadyReviewedException();
         }
 
@@ -56,6 +59,7 @@ public class ReviewProductCommandHandler : IRequestHandler<ReviewProductCommand,
         
         if (order == null)
         {
+            _logger.LogWarning("Order with Id {Id} not found", request.OrderId);
             throw new OrderNotFoundException();
         }
 
@@ -63,6 +67,7 @@ public class ReviewProductCommandHandler : IRequestHandler<ReviewProductCommand,
         
         if (!productExists)
         {
+            _logger.LogWarning("Product {id} not found", request.Request.ProductId);
             throw new ProductNotFoundException();
         }
 
@@ -77,6 +82,9 @@ public class ReviewProductCommandHandler : IRequestHandler<ReviewProductCommand,
             CreatedAt = DateTime.UtcNow
         };
 
+        _logger.LogInformation("Order {OrderId}s, product {ProductId} is reviewed by {Id} successfully",
+            request.OrderId, request.Request.ProductId, customerId);
+        
         await _dbContext.ReviewProducts.AddAsync(reviewProduct, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
 

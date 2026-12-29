@@ -41,17 +41,20 @@ public class GetTopProductsByCategoryQueryHandler : IRequestHandler<GetTopProduc
     {
         if (request.PageNumber.HasValue && request.PageNumber.Value <= 0)
         {
+            _logger.LogWarning("Page number {PageNumber}, must be greater than 0", request.PageNumber);
             throw new IncorrectPaginationException("Page number must be greater than 0.");
         }
 
         if (request.PageSize.HasValue && request.PageSize.Value <= 0)
         {
+            _logger.LogWarning("Page size {PageSize}, must be greater than 0", request.PageSize);
             throw new IncorrectPaginationException("Page size must be greater than 0.");
         }
         
         var marketIdStr = _accessor.HttpContext?.User.FindFirst("MarketId")?.Value;
         if (marketIdStr == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
 
@@ -91,6 +94,7 @@ public class GetTopProductsByCategoryQueryHandler : IRequestHandler<GetTopProduc
         var token = _accessor.HttpContext?.Request.Headers["Authorization"].ToString();
         if (token == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
 

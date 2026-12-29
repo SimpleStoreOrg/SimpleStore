@@ -37,6 +37,7 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Ord
         var customerIdStr = _accessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (customerIdStr == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
         
@@ -46,6 +47,7 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Ord
             c => c.CustomerId == customerId, cancellationToken);
         if (cart == null)
         {
+            _logger.LogWarning("Cart not found for customer {Id}", customerId);
             throw new CartNotFoundException();
         }
 
@@ -76,6 +78,7 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Ord
         
             if (product == null)
             {
+                _logger.LogWarning("Product not found");
                 throw new ProductNotFoundException();
             }
             
@@ -112,8 +115,10 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Ord
         order.OrderItems = orderItems;
         order.TotalPrice = cart.TotalPrice;
 
+        _logger.LogInformation("Cart is removed successfully for customer {Id}", customerId);
         _dbContext.Carts.Remove(cart);
         
+        _logger.LogInformation("Order {OrderId} is created successfully for customer {Id}", order.Id ,customerId);
         await _dbContext.Orders.AddAsync(order, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
 

@@ -31,6 +31,7 @@ public class GetOrderDetailsQueryHandler : IRequestHandler<GetOrderDetailsQuery,
         var role = _accessor.HttpContext?.User.FindFirst(ClaimTypes.Role)?.Value;
         if (role == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
 
@@ -41,6 +42,7 @@ public class GetOrderDetailsQueryHandler : IRequestHandler<GetOrderDetailsQuery,
             var marketIdStr = _accessor.HttpContext?.User.FindFirst("MarketId")?.Value;
             if (marketIdStr == null)
             {
+                _logger.LogWarning("User is not Authorized");
                 throw new NotAuthorizedException();
             }
             
@@ -54,6 +56,7 @@ public class GetOrderDetailsQueryHandler : IRequestHandler<GetOrderDetailsQuery,
             var customerIdStr = _accessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (customerIdStr == null)
             {
+                _logger.LogWarning("User is not Authorized");
                 throw new NotAuthorizedException();
             }
         
@@ -65,6 +68,7 @@ public class GetOrderDetailsQueryHandler : IRequestHandler<GetOrderDetailsQuery,
         var order = await query.Include(o=>o.OrderItems).FirstOrDefaultAsync(cancellationToken);
         if (order == null)
         {
+            _logger.LogWarning("Order with Id {Id} not found", request.Id);
             throw new OrderNotFoundException();
         }
 

@@ -32,6 +32,7 @@ public class GetSalesQueryHandler : IRequestHandler<GetSalesQuery, TotalSalesRes
         var marketIdStr = _accessor.HttpContext?.User.FindFirst("MarketId")?.Value;
         if (marketIdStr == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
 

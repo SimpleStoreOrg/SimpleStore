@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using OrderService.Application.DTOs.Request;
@@ -18,27 +20,44 @@ public class PayOrderCommandHandler : IRequestHandler<PayOrderCommand, PaymentRe
     private readonly IOrderServiceDbContext _dbContext;
     private readonly ILogger<PayOrderCommandHandler> _logger;
     private readonly OrderNotificationService _notificationService;
+    private readonly IHttpContextAccessor _accessor;
 
     public PayOrderCommandHandler(
         IOrderServiceDbContext dbContext,
         ILogger<PayOrderCommandHandler> logger,
-        OrderNotificationService notificationService)
+        OrderNotificationService notificationService, 
+        IHttpContextAccessor accessor)
     {
         _dbContext = dbContext;
         _logger = logger;
         _notificationService = notificationService;
+        _accessor = accessor;
     }
     public async Task<PaymentResponse> Handle(PayOrderCommand request, CancellationToken cancellationToken)
     {
+        var shopperAssistantIdStr = _accessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (shopperAssistantIdStr == null)
+        {
+            _logger.LogWarning("User is not Authorized");
+            throw new NotAuthorizedException();
+        }
+
+        long.TryParse(shopperAssistantIdStr, out var shopperAssistantId);
+        
         var order = await _dbContext.Orders.FirstOrDefaultAsync(
-            o => o.Id == request.OrderId && o.Status == OrderStatus.ReadyToGo, cancellationToken);
+            o => o.Id == request.OrderId &&
+                 o.ShopperAssistantId == shopperAssistantId &&
+                 o.Status == OrderStatus.ReadyToGo, cancellationToken);
+        
         if (order == null)
         {
+            _logger.LogWarning("Order with Id {Id} not found", request.OrderId);
             throw new OrderNotFoundException();
         }
 
         if (request.Request.PayAmount < order.TotalPrice)
         {
+            _logger.LogWarning("Insufficient payment for order {id}", request.OrderId);
             throw new InsufficientPaymentException();
         }
 
@@ -48,8 +67,8 @@ public class PayOrderCommandHandler : IRequestHandler<PayOrderCommand, PaymentRe
 
         var machine = new OrderStatusMachine(order);
         machine.Fire(OrderTrigger.Pay);
-        
 
+        _logger.LogInformation("Order is paid successfully");
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         await _notificationService.NotifyOrderStatusAsync(order);

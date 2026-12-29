@@ -33,12 +33,14 @@ public class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatus
     {
         if (request.Trigger != OrderTrigger.StartCollecting && request.Trigger != OrderTrigger.FinishCollecting)
         {
+            _logger.LogWarning("Only start collecting and finish collecting is allowed");
             throw new IncorrectOperationException($"Requested {request.Trigger} is not allowed in this endpoint");
         }
         
         var shAssistantIdStr = _accessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (shAssistantIdStr == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
 
@@ -49,6 +51,7 @@ public class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatus
         
         if (order == null)
         {
+            _logger.LogWarning("Order with Id {Id} not found", request.OrderId);
             throw new OrderNotFoundException();
         }
 
@@ -57,6 +60,7 @@ public class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatus
 
         order.UpdatedAt = DateTime.UtcNow;
 
+        _logger.LogInformation("Status is updated successfully for order {id}", request.OrderId);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         await _notificationService.NotifyOrderStatusAsync(order);

@@ -37,17 +37,20 @@ public class GetOrdersQueryHandler : IRequestHandler<GetOrdersQuery, Pagination<
     {
         if (request.PageNumber.HasValue && request.PageNumber.Value <= 0)
         {
+            _logger.LogWarning("Page number {PageNumber}, must be greater than 0", request.PageNumber);
             throw new IncorrectPaginationException("Page number must be grater than 0");
         }
         
         if (request.PageSize.HasValue && request.PageSize.Value <= 0)
         {
-            throw new IncorrectPaginationException("Page number must be grater than 0");
+            _logger.LogWarning("Page size {PageSize}, must be greater than 0", request.PageSize);
+            throw new IncorrectPaginationException("Page size must be grater than 0");
         }
 
         var role = _accessor.HttpContext?.User.FindFirst(ClaimTypes.Role)?.Value;
         if (role == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
 
@@ -58,6 +61,7 @@ public class GetOrdersQueryHandler : IRequestHandler<GetOrdersQuery, Pagination<
             var marketIdStr = _accessor.HttpContext?.User.FindFirst("MarketId")?.Value;
             if (marketIdStr == null)
             {
+                _logger.LogWarning("User is not Authorized");
                 throw new NotAuthorizedException();
             }
             
@@ -71,6 +75,7 @@ public class GetOrdersQueryHandler : IRequestHandler<GetOrdersQuery, Pagination<
             var customerIdStr = _accessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (customerIdStr == null)
             {
+                _logger.LogWarning("User is not Authorized");
                 throw new NotAuthorizedException();
             }
                     

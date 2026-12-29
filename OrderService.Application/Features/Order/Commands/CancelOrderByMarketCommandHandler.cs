@@ -38,6 +38,7 @@ public class CancelOrderByMarketCommandHandler : IRequestHandler<CancelOrderByMa
         var marketIdStr = _accessor.HttpContext?.User.FindFirst("MarketId")?.Value;
         if (marketIdStr == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
 
@@ -48,6 +49,7 @@ public class CancelOrderByMarketCommandHandler : IRequestHandler<CancelOrderByMa
 
         if (order == null)
         {
+            _logger.LogWarning("Order with Id {Id} not found", request.Id);
             throw new OrderNotFoundException();
         }
 
@@ -70,6 +72,8 @@ public class CancelOrderByMarketCommandHandler : IRequestHandler<CancelOrderByMa
             }, token);
         }
 
+        _logger.LogInformation("Order {OrderId} is cancelled by Market {Id} successfully", order.Id, marketId);
+        
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         await _notificationService.NotifyOrderStatusAsync(order);
