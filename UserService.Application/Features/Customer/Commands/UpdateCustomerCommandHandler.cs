@@ -35,6 +35,8 @@ public class UpdateCustomerCommandHandler : IRequestHandler<UpdateCustomerComman
         customer.Email = request.Request.Email;
         customer.PhoneNumber = request.Request.PhoneNumber;
         customer.UpdatedAt = DateTime.UtcNow;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
         
         return new CustomerResponse
         {

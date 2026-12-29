@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using OrderService.Application.Exceptions;
 using OrderService.Application.Interfaces;
+using OrderService.Application.Services;
 using OrderService.Application.StateManager;
 
 namespace OrderService.Application.Features.Order.Commands;
@@ -16,15 +17,17 @@ public class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatus
     private readonly IOrderServiceDbContext _dbContext;
     private readonly ILogger<UpdateOrderStatusCommandHandler> _logger;
     private readonly IHttpContextAccessor _accessor;
-
+    private readonly OrderNotificationService _notificationService;
     public UpdateOrderStatusCommandHandler(
         IOrderServiceDbContext dbContext,
         ILogger<UpdateOrderStatusCommandHandler> logger,
-        IHttpContextAccessor accessor)
+        IHttpContextAccessor accessor,
+        OrderNotificationService notificationService)
     {
         _dbContext = dbContext;
         _logger = logger;
         _accessor = accessor;
+        _notificationService = notificationService;
     }
     public async Task<bool> Handle(UpdateOrderStatusCommand request, CancellationToken cancellationToken)
     {
@@ -55,7 +58,9 @@ public class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatus
         order.UpdatedAt = DateTime.UtcNow;
 
         await _dbContext.SaveChangesAsync(cancellationToken);
-        
+
+        await _notificationService.NotifyOrderStatusAsync(order);
+
         return true;
     }
 }

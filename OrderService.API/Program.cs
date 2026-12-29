@@ -8,7 +8,9 @@ using OrderService.Application;
 using OrderService.Application.Features.Order.Commands;
 using OrderService.Application.Interfaces;
 using OrderService.Application.Interfaces.External;
+using OrderService.Application.Services;
 using OrderService.Infrastructure;
+using OrderService.Infrastructure.Email;
 using Refit;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -47,6 +49,12 @@ builder.Services.AddMediatR(c => c.RegisterServicesFromAssembly(typeof(Applicati
 
 builder.Services.AddControllers();
 
+builder.Services.AddScoped<OrderNotificationService>();
+
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+builder.Services.AddScoped<IEmailSender, MailKitEmailSender>();
+
+
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddSwaggerGen(options =>
@@ -70,6 +78,9 @@ builder.Services.AddControllers();
 
 builder.Services.AddRefitClient<IProductApi>()
     .ConfigureHttpClient(c=>c.BaseAddress = new Uri("https://localhost:7291"));
+
+builder.Services.AddRefitClient<ICustomerApi>()
+    .ConfigureHttpClient(c=>c.BaseAddress = new Uri("https://localhost:7147"));
 
 var app = builder.Build();
 

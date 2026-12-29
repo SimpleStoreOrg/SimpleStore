@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using OrderService.Application.Exceptions;
 using OrderService.Application.Interfaces;
 using OrderService.Application.Interfaces.External;
+using OrderService.Application.Services;
 using OrderService.Application.StateManager;
 
 namespace OrderService.Application.Features.Order.Commands;
@@ -17,17 +18,20 @@ public class CancelOrderByMarketCommandHandler : IRequestHandler<CancelOrderByMa
     private readonly ILogger<CancelOrderByMarketCommandHandler> _logger;
     private readonly IHttpContextAccessor _accessor;
     private readonly IProductApi _productApi;
+    private readonly OrderNotificationService _notificationService;
     
     public CancelOrderByMarketCommandHandler(
         IOrderServiceDbContext dbContext,
         ILogger<CancelOrderByMarketCommandHandler> logger, 
         IHttpContextAccessor accessor,
-        IProductApi productApi)
+        IProductApi productApi,
+        OrderNotificationService notificationService)
     {
         _dbContext = dbContext;
         _logger = logger;
         _accessor = accessor;
         _productApi = productApi;
+        _notificationService = notificationService;
     }
     public async Task<bool> Handle(CancelOrderByMarketCommand request, CancellationToken cancellationToken)
     {
@@ -67,6 +71,8 @@ public class CancelOrderByMarketCommandHandler : IRequestHandler<CancelOrderByMa
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        await _notificationService.NotifyOrderStatusAsync(order);
 
         return true;
     }
