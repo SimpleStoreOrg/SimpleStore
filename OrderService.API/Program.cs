@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using System.Text;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using OrderService.Application;
+using OrderService.Application.Features.Cart.Validators;
 using OrderService.Application.Features.Order.Commands;
 using OrderService.Application.Interfaces;
 using OrderService.Application.Interfaces.External;
@@ -12,6 +14,7 @@ using OrderService.Application.Services;
 using OrderService.Infrastructure;
 using OrderService.Infrastructure.Email;
 using Refit;
+using SharpGrip.FluentValidation.AutoValidation.Mvc.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,6 +45,10 @@ builder.Services.AddDbContext<OrderServiceDbContext>(options =>
 });
 builder.Services.AddScoped<IOrderServiceDbContext>(c =>
     c.GetRequiredService<OrderServiceDbContext>());
+
+builder.Services.AddFluentValidationAutoValidation();
+
+builder.Services.AddValidatorsFromAssemblyContaining<CreateCartRequestValidator>();
 
 builder.Services.AddEndpointsApiExplorer();
 
