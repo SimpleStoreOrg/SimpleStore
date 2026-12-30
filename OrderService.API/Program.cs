@@ -1,10 +1,13 @@
 using System.Security.Claims;
 using System.Text;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using OrderService.API.Middlewares;
 using OrderService.Application;
+using OrderService.Application.Features.Cart.Validators;
 using OrderService.Application.Features.Order.Commands;
 using OrderService.Application.Interfaces;
 using OrderService.Application.Interfaces.External;
@@ -12,6 +15,7 @@ using OrderService.Application.Services;
 using OrderService.Infrastructure;
 using OrderService.Infrastructure.Email;
 using Refit;
+using SharpGrip.FluentValidation.AutoValidation.Mvc.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,6 +46,10 @@ builder.Services.AddDbContext<OrderServiceDbContext>(options =>
 });
 builder.Services.AddScoped<IOrderServiceDbContext>(c =>
     c.GetRequiredService<OrderServiceDbContext>());
+
+builder.Services.AddFluentValidationAutoValidation();
+
+builder.Services.AddValidatorsFromAssemblyContaining<CreateCartRequestValidator>();
 
 builder.Services.AddEndpointsApiExplorer();
 
@@ -82,6 +90,8 @@ builder.Services.AddRefitClient<IProductApi>()
 builder.Services.AddRefitClient<ICustomerApi>()
     .ConfigureHttpClient(c=>c.BaseAddress = new Uri("https://localhost:7147"));
 
+builder.Services.AddTransient<GlobalExceptionHandlingMiddleware>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -95,6 +105,8 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 
 app.MapControllers();
 app.Run();

@@ -41,6 +41,7 @@ public class RemoveCartItemCommandHandler : IRequestHandler<RemoveCartItemComman
 
         if (cart == null)
         {
+            _logger.LogWarning("Cart not found for Customer Id: {Id}", customerId);
             throw new CartNotFoundException();
         }
 
@@ -62,12 +63,16 @@ public class RemoveCartItemCommandHandler : IRequestHandler<RemoveCartItemComman
 
         if (cart.CartItems.Count == 0)
         {
+            _logger.LogInformation("Item and cart removed successfully");
+            
             _dbContext.Carts.Remove(cart);
         }
         
         cart.TotalPrice = cart.CartItems.Sum(ci => ci.TotalItemPrice);
         
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Item removed successfully");
         
         return new CartResponse
         {

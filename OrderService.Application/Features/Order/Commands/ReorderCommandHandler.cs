@@ -38,6 +38,7 @@ public class ReorderCommandHandler : IRequestHandler<ReorderCommand, CartRespons
         var customerIdStr = _accessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (customerIdStr == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
 
@@ -48,6 +49,7 @@ public class ReorderCommandHandler : IRequestHandler<ReorderCommand, CartRespons
         
         if (order == null)
         {
+            _logger.LogWarning("Order with Id {Id} not found", request.Id);
             throw new OrderNotFoundException();
         }
 
@@ -55,6 +57,7 @@ public class ReorderCommandHandler : IRequestHandler<ReorderCommand, CartRespons
             order.Status != OrderStatus.CancelledByMarket &&
             order.Status != OrderStatus.Completed)
         {
+            _logger.LogWarning("Customer {Id} cannot reorder not completed and not cancelled orders", customerId);
             throw new IncorrectOperationException("You cannot reorder not completed and not cancelled orders");
         }
 
@@ -62,6 +65,7 @@ public class ReorderCommandHandler : IRequestHandler<ReorderCommand, CartRespons
         
         if (cartExists)
         {
+            _logger.LogWarning("Cart already exists for customer {id}", customerId);
             throw new CartAlreadyExistsException();
         }
 
@@ -88,11 +92,13 @@ public class ReorderCommandHandler : IRequestHandler<ReorderCommand, CartRespons
 
             if (product == null)
             {
+                _logger.LogWarning("Product not found");
                 throw new ProductNotFoundException();
             }
 
             if (item.Quantity > product.Stock)
             {
+                _logger.LogWarning("Insufficient stock for product {id}", product.Id);
                 throw new InsufficientStockException(product.Id);
             }
         }
@@ -123,6 +129,7 @@ public class ReorderCommandHandler : IRequestHandler<ReorderCommand, CartRespons
         cart.CartItems = cartItems;
         cart.TotalPrice = order.TotalPrice;
 
+        _logger.LogInformation("Cart is created successfully for customer {id}", customerId);
         await _dbContext.Carts.AddAsync(cart, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
 

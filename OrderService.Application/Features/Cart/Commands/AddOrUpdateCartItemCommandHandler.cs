@@ -47,6 +47,7 @@ public class AddOrUpdateCartItemCommandHandler : IRequestHandler<AddOrUpdateCart
         
         if (cart == null)
         {
+            _logger.LogWarning("Cart not found for Customer Id: {Id}", customerId);
             throw new CartNotFoundException();
         }
 
@@ -73,6 +74,7 @@ public class AddOrUpdateCartItemCommandHandler : IRequestHandler<AddOrUpdateCart
 
             if (marketId != product.MarketId)
             {
+                _logger.LogWarning("All products must be from the same market");
                 throw new InvalidMarketException("All products must be from the same market");
             }
 
@@ -80,15 +82,11 @@ public class AddOrUpdateCartItemCommandHandler : IRequestHandler<AddOrUpdateCart
 
             if (existingItem != null)
             {
-                if (item.Quantity <= 0)
-                {
-                    throw new InvalidQuantityException();
-                }
-                
                 existingItem.Quantity = item.Quantity;
                 
                 if (existingItem.Quantity > product.Stock)
                 {
+                    _logger.LogWarning("Insufficient stock for product Id: {Id}", product.Id);
                     throw new InsufficientStockException(product.Id);
                 }
 
@@ -117,6 +115,8 @@ public class AddOrUpdateCartItemCommandHandler : IRequestHandler<AddOrUpdateCart
         }
         
         cart.TotalPrice = cart.CartItems.Sum(item => item.TotalItemPrice);
+
+        _logger.LogInformation("Added/Updated successfully");
         
         await _dbContext.SaveChangesAsync(cancellationToken);
         

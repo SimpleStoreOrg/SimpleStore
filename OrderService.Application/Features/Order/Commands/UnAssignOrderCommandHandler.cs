@@ -35,6 +35,7 @@ public class UnAssignOrderCommandHandler : IRequestHandler<UnAssignOrderCommand,
         var shopperAssistantIdStr = _accessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (shopperAssistantIdStr == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
 
@@ -44,6 +45,7 @@ public class UnAssignOrderCommandHandler : IRequestHandler<UnAssignOrderCommand,
             o => o.Id == request.Id && o.ShopperAssistantId == shopperAssistantId, cancellationToken);
         if (order == null)
         {
+            _logger.LogWarning("Order with Id {Id} not found", request.Id);
             throw new OrderNotFoundException();
         }
 
@@ -52,6 +54,7 @@ public class UnAssignOrderCommandHandler : IRequestHandler<UnAssignOrderCommand,
         
         order.UpdatedAt = DateTime.UtcNow;
 
+        _logger.LogInformation("Order {OrderId} is unassigned by shAssistant {id}", request.Id, shopperAssistantId);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         await _notificationService.NotifyOrderStatusAsync(order);

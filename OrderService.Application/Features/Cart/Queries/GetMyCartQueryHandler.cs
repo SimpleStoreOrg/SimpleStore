@@ -41,6 +41,7 @@ public class GetMyCartQueryHandler : IRequestHandler<GetMyCartQuery, CartRespons
         
         if (cart == null)
         {
+            _logger.LogWarning("Cart not found for Customer Id: {Id}", customerId);
             throw new CartNotFoundException();
         }
         

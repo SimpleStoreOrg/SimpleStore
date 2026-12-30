@@ -41,6 +41,7 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
         var shAssistantIdStr = _accessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (shAssistantIdStr == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
         
@@ -49,6 +50,7 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
         var marketIdStr = _accessor.HttpContext?.User.FindFirst("MarketId")?.Value;
         if (marketIdStr == null)
         {
+            _logger.LogWarning("Market Id not found fro shAssistant Id: {Id}", shAssistantId);
             throw new NotAuthorizedException();
         }
         
@@ -58,6 +60,7 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
             o => o.ShopperAssistantId == shAssistantId && o.Status == OrderStatus.UnAssigned, cancellationToken);
         if (unassignedOrder)
         {
+            _logger.LogWarning("Working time has finished for the shAssistant Id: {Id}", shAssistantId);
             throw new IncorrectOperationException("Your working time has finished");
         }
 
@@ -66,11 +69,13 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
         
         if (order == null)
         {
+            _logger.LogWarning("Order with Id {Id} not found", request.OrderId);
             throw new OrderNotFoundException();
         }
         
-        if (order.Status != OrderStatus.New && order.Status != OrderStatus.UnAssigned) 
+        if (order.Status != OrderStatus.New && order.Status != OrderStatus.UnAssigned)
         {
+            _logger.LogWarning("Order with Id {Id} already assigned", order.Id);
             throw new OrderAlreadyAssignedException();
         }
         
@@ -81,6 +86,7 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
         
         if (totalCount >= _count.TotalCount)
         {
+            _logger.LogWarning("ShAssistant with Id {Id} has order limit", shAssistantId);
             throw new ShAssistantOrderLimitException();
         }
 
@@ -90,6 +96,8 @@ public class AssignToShopperAssistantCommandHandler : IRequestHandler<AssignToSh
         order.ShopperAssistantId = shAssistantId;
         order.UpdatedAt = DateTime.UtcNow;
 
+        _logger.LogInformation("Order {OrderId} is assigned to shAssistant {Id} successfully", order.Id, shAssistantId);
+        
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         await _notificationService.NotifyOrderStatusAsync(order);

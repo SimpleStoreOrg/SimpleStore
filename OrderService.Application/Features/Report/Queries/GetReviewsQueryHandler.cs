@@ -31,17 +31,20 @@ public class GetReviewsQueryHandler : IRequestHandler<GetReviewsQuery, Paginatio
     {
         if (request.PageNumber.HasValue && request.PageNumber.Value <= 0)
         {
+            _logger.LogWarning("Page number {PageNumber}, must be greater than 0", request.PageNumber);
             throw new IncorrectPaginationException("Page number must be grater than 0");
         }
         
         if (request.PageSize.HasValue && request.PageSize.Value <= 0)
         {
-            throw new IncorrectPaginationException("Page number must be grater than 0");
+            _logger.LogWarning("Page size {PageSize}, must be greater than 0", request.PageSize);
+            throw new IncorrectPaginationException("Page size must be grater than 0");
         }
         
         var marketIdStr = _accessor.HttpContext?.User.FindFirst("MarketId")?.Value;
         if (marketIdStr == null)
         {
+            _logger.LogWarning("User is not Authorized");
             throw new NotAuthorizedException();
         }
 
