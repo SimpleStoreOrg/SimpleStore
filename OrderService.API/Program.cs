@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using OrderService.API.Middlewares;
 using OrderService.Application;
 using OrderService.Application.Features.Cart.Validators;
 using OrderService.Application.Features.Order.Commands;
@@ -89,6 +90,8 @@ builder.Services.AddRefitClient<IProductApi>()
 builder.Services.AddRefitClient<ICustomerApi>()
     .ConfigureHttpClient(c=>c.BaseAddress = new Uri("https://localhost:7147"));
 
+builder.Services.AddTransient<GlobalExceptionHandlingMiddleware>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -102,6 +105,8 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 
 app.MapControllers();
 app.Run();
